@@ -23,11 +23,22 @@ app.get('/api/rooms', (_req, res) => {
     .filter(r => !r.isPrivate && r.phase === 'lobby')
     .map(r => ({ code: r.code, host: r.players.find(p => p.id === r.hostId)?.name || 'لاعب', count: r.players.length, max: r.maxPlayers })));
 });
-app.get('/api/ai-status', (_req, res) => res.json({
-  groq: Boolean(process.env.GROQ_API_KEY),
-  gemini: Boolean(process.env.GEMINI_API_KEY)
-}));
 
+function cleanAiConfig(value = {}) {
+  return {
+    groqKey: String(value.groqKey || '').trim().slice(0, 500),
+    geminiKey: String(value.geminiKey || '').trim().slice(0, 500)
+  };
+}
+function aiStatus(room) {
+  return {
+    groq: Boolean(room.aiConfig?.groqKey || process.env.GROQ_API_KEY),
+    gemini: Boolean(room.aiConfig?.geminiKey || process.env.GEMINI_API_KEY)
+  };
+}
+function hasAiKey(room, engine) {
+  return engine === 'groq' ? aiStatus(room).groq : aiStatus(room).gemini;
+}
 function makeId() { return crypto.randomBytes(8).toString('hex'); }
 function makeCode() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -76,7 +87,7 @@ function getState(room, viewer) {
     winner: room.winner || null,
     resultText: room.resultText || null,
     hostId: room.hostId,
-    aiStatus: { groq: Boolean(process.env.GROQ_API_KEY), gemini: Boolean(process.env.GEMINI_API_KEY) }
+    aiStatus: aiStatus(room)
   };
 }
 function emitRoom(room) {
@@ -192,7 +203,7 @@ function createRoom(socket, payload) {
   const maxPlayers = Math.min(12, Math.max(4, Number(payload.maxPlayers) || 8));
   const code = makeCode();
   const player = { id: makeId(), name, socketId: socket.id, isBot: false, role: null, alive: true };
-  const room = { code, hostId: player.id, isPrivate: Boolean(payload.isPrivate), maxPlayers, players: [player], phase: 'lobby', cycle: 0, round: 0, deadline: null, votes: {}, messages: [], winner: null, resultText: null };
+  const room = { code, hostId: player.id, isPrivate: Boolean(payload.isPrivate), maxPlayers, players: [player], phase: 'lobby', cycle: 0, round: 0, deadline: null, votes: {}, messages: [], winner: null, resultText: null, aiConfig: cleanAiConfig(payload.aiConfig) };
   rooms.set(code, room);
   socket.join(code);
   socketsToRooms.set(socket.id, code);
@@ -225,23 +236,25 @@ function addBot(room, engine) {
   systemMessage(room, `انضم ${name} كشخصية ذكاء اصطناعي (${selectedEngine === 'groq' ? 'Groq' : 'Gemini'}).`);
   return true;
 }
-async function callAI(engine, prompt) {
+async function callAI(engine, prompt, aiConfig = {}) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    if (engine === 'groq' && process.env.GROQ_API_KEY) {
+    const groqKey = aiConfig.groqKey || process.env.GROQ_API_KEY;
+    const geminiKey = aiConfig.geminiKey || process.env.GEMINI_API_KEY;
+    if (engine === 'groq' && groqKey) {
       const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST', signal: controller.signal,
-        headers: { 'Authorization': `Bearer ${process.env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
+        headers: { 'Authorization': `Bearer ${groqKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', temperature: 0.85, max_tokens: 130, messages: [{ role: 'system', content: 'أنت لاعب داخل لعبة مافيا اجتماعية. تكلّم بالعربية بجملة أو جملتين فقط. لا تكشف أنك ذكاء اصطناعي. لا تدّع معرفة أدوار لا تعرفها. أخرج JSON صالحاً فقط بالشكل {"message":"...","vote":"player-id أو null"}.' }, { role: 'user', content: prompt }] })
       });
       if (!response.ok) throw new Error(`Groq API ${response.status}`);
       const data = await response.json();
       return parseAI(data.choices?.[0]?.message?.content || '');
     }
-    if (engine === 'gemini' && process.env.GEMINI_API_KEY) {
+    if (engine === 'gemini' && geminiKey) {
       const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
-      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`, {
         method: 'POST', signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ generationConfig: { temperature: 0.85, maxOutputTokens: 150, responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: `أنت لاعب داخل لعبة مافيا اجتماعية. تكلّم بالعربية بجملة أو جملتين فقط. لا تكشف أنك ذكاء اصطناعي. لا تدّع معرفة أدوار لا تعرفها. أخرج JSON صالحاً بالشكل {"message":"...","vote":"player-id أو null"}.\n${prompt}` }] }] })
@@ -273,7 +286,7 @@ function aiPrompt(room, bot, task) {
 async function runBotMessage(room, bot) {
   if (!rooms.has(room.code) || room.phase !== 'discussion' || !bot.alive) return;
   const prompt = aiPrompt(room, bot, `نحن في الجولة ${room.round} من 3. شارك برأيك أو اسأل سؤالاً يكشف التناقضات.`);
-  const result = await callAI(bot.engine, prompt);
+  const result = await callAI(bot.engine, prompt, room.aiConfig);
   if (!rooms.has(room.code) || room.phase !== 'discussion') return;
   let message = result?.message;
   if (!message) {
@@ -292,7 +305,7 @@ function runBotsForDiscussion(room) {
 async function runBotsForVoting(room) {
   const bots = alivePlayers(room).filter(p => p.isBot);
   for (const bot of bots) {
-    const result = await callAI(bot.engine, aiPrompt(room, bot, 'اختر لاعباً واحداً للتصويت عليه بناءً على المحادثة.'));
+    const result = await callAI(bot.engine, aiPrompt(room, bot, 'اختر لاعباً واحداً للتصويت عليه بناءً على المحادثة.'), room.aiConfig);
     if (!rooms.has(room.code) || room.phase !== 'voting') return;
     const candidates = alivePlayers(room).filter(p => p.id !== bot.id);
     let target = candidates.find(p => p.id === result?.vote);
@@ -306,10 +319,20 @@ io.on('connection', socket => {
   socket.on('room:create', payload => createRoom(socket, payload || {}));
   socket.on('room:join', payload => joinRoom(socket, payload || {}));
   socket.on('room:list-request', () => socket.emit('room:list', [...rooms.values()].filter(r => !r.isPrivate && r.phase === 'lobby').map(r => ({ code: r.code, host: r.players.find(p => p.id === r.hostId)?.name || 'لاعب', count: r.players.length, max: r.maxPlayers }))));
+  socket.on('room:ai-config', payload => {
+    const room = roomBySocket(socket); const player = room && playerBySocket(room, socket);
+    if (!room || !player || room.hostId !== player.id) return emitError(socket, 'إعدادات الذكاء الاصطناعي متاحة لمضيف الغرفة فقط.');
+    if (room.phase !== 'lobby') return emitError(socket, 'يمكن تغيير مفاتيح API قبل بدء المباراة فقط.');
+    room.aiConfig = cleanAiConfig(payload);
+    socket.emit('room:ai-config-saved', aiStatus(room));
+    emitRoom(room);
+  });
   socket.on('room:add-bot', payload => {
     const room = roomBySocket(socket); const player = room && playerBySocket(room, socket);
     if (!room || !player || room.hostId !== player.id || room.phase !== 'lobby') return emitError(socket, 'إضافة الشخصيات متاحة للمضيف قبل بدء المباراة.');
-    if (!addBot(room, payload?.engine)) return emitError(socket, 'الغرفة ممتلئة.');
+    const engine = payload?.engine === 'groq' ? 'groq' : 'gemini';
+    if (!hasAiKey(room, engine)) return emitError(socket, `أضف مفتاح ${engine === 'groq' ? 'Groq' : 'Gemini'} من زر إعدادات AI أعلى الصفحة أولاً.`);
+    if (!addBot(room, engine)) return emitError(socket, 'الغرفة ممتلئة.');
     emitRoom(room);
   });
   socket.on('game:start', () => {

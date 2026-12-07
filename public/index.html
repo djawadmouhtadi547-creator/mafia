@@ -15,7 +15,7 @@
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
     <a class="brand" href="#" aria-label="مافيا أونلاين"><span class="brand-mark">M</span><span>MAFIA<span class="brand-dot">.</span><small>لعبة الخداع الجماعي</small></span></a>
-    <div class="topbar-right"><span class="online-indicator"><i></i> اتصال مباشر</span><span class="version">نسخة تجريبية 1.0</span></div>
+    <div class="topbar-right"><button id="openAiSettings" class="settings-trigger" type="button">⚙ إعدادات AI</button><span class="online-indicator"><i></i> اتصال مباشر</span><span class="version">نسخة تجريبية 1.1</span></div>
   </header>
 
   <main id="app">
@@ -52,6 +52,23 @@
       </div>
     </section>
   </main>
+  <div id="aiSettingsModal" class="modal hidden" aria-modal="true" role="dialog" aria-labelledby="aiSettingsTitle">
+    <div class="modal-backdrop" data-close-settings></div>
+    <div class="settings-card">
+      <button id="closeAiSettings" class="settings-close" type="button" aria-label="إغلاق">×</button>
+      <div class="settings-emblem">✦</div>
+      <span class="section-kicker">إعدادات المساعدين</span>
+      <h2 id="aiSettingsTitle">اربط مفاتيح الذكاء الاصطناعي</h2>
+      <p class="settings-intro">أدخل مفاتيحك هنا من داخل الموقع. تُحفظ في هذا المتصفح وتُرسل إلى السيرفر عند إنشاء الغرفة، ولا تظهر لبقية اللاعبين. لا تستخدم جهازاً عاماً لحفظ مفاتيحك.</p>
+      <label class="field-label" for="groqApiKey">Groq API Key</label>
+      <div class="secret-field"><input id="groqApiKey" class="text-input" type="password" autocomplete="off" placeholder="ألصق مفتاح Groq هنا"><button type="button" data-toggle-secret="groqApiKey">إظهار</button></div>
+      <label class="field-label" for="geminiApiKey">Google Gemini API Key</label>
+      <div class="secret-field"><input id="geminiApiKey" class="text-input" type="password" autocomplete="off" placeholder="ألصق مفتاح Gemini هنا"><button type="button" data-toggle-secret="geminiApiKey">إظهار</button></div>
+      <div class="key-status-row"><span id="groqKeyStatus">Groq: غير مضبوط</span><span id="geminiKeyStatus">Gemini: غير مضبوط</span></div>
+      <div class="settings-notice"><b>ملاحظة أمنية:</b> لا تشارك رابط غرفتك مع أشخاص لا تثق بهم. المفاتيح لا تُرسل ضمن بيانات اللاعبين، لكنها تُحفظ في ذاكرة السيرفر طوال عمر الغرفة. التخزين المحلي في المتصفح ليس خزنة مشفّرة؛ لا تحفظ المفاتيح على جهاز مشترك.</div>
+      <div class="settings-actions"><button id="clearAiSettings" class="btn btn-ghost" type="button">مسح المفاتيح</button><button id="saveAiSettings" class="btn btn-primary" type="button">حفظ الإعدادات</button></div>
+    </div>
+  </div>
   <div id="toast" class="toast" role="status"></div>
   <div id="roleModal" class="modal hidden"><div class="modal-backdrop"></div><div class="modal-card"><div class="modal-emblem" id="modalRoleIcon">♠</div><span class="section-kicker">تم توزيع الأدوار</span><h2>أنت <em id="modalRoleName">مواطن</em></h2><p id="modalRoleText"></p><button id="confirmRole" class="btn btn-primary">فهمت، لنبدأ</button></div></div>
   <script src="/socket.io/socket.io.js"></script>

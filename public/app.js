@@ -7,6 +7,13 @@ let toastTimer = null;
 let lastMessageCount = 0;
 let roleModalSeen = false;
 let soundEnabled = false;
+const AI_STORAGE_KEY = 'mafia-online-ai-keys-v1';
+function loadAiConfig() {
+  try { const value = JSON.parse(localStorage.getItem(AI_STORAGE_KEY) || '{}'); return { groqKey: String(value.groqKey || ''), geminiKey: String(value.geminiKey || '') }; }
+  catch { return { groqKey: '', geminiKey: '' }; }
+}
+function saveAiConfig(config) { try { localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(config)); } catch { toast('تعذّر حفظ الإعدادات في هذا المتصفح.'); } }
+let aiConfig = loadAiConfig();
 
 const roleInfo = {
   mafia: { name: 'مافيا', icon: '♠', note: 'أنت من المافيا. تظاهر بأنك مواطن، ووجّه الشك بعيداً عن فريقك.' },
@@ -34,7 +41,7 @@ function validName() {
 
 $('createRoom').addEventListener('click', () => {
   const name = validName(); if (!name) return;
-  socket.emit('room:create', { name, maxPlayers: Number($('maxPlayers').value), isPrivate: $('visibility').value === 'private' });
+  socket.emit('room:create', { name, maxPlayers: Number($('maxPlayers').value), isPrivate: $('visibility').value === 'private', aiConfig });
 });
 $('joinRoom').addEventListener('click', () => {
   const name = validName(); if (!name) return;
@@ -56,6 +63,22 @@ $('copyCode').addEventListener('click', async () => {
 });
 $('leaveRoom').addEventListener('click', () => { socket.emit('room:leave'); showHome(); toast('غادرت الغرفة.'); });
 $('addBot').addEventListener('click', () => socket.emit('room:add-bot', { engine: $('botEngine').value }));
+$('openAiSettings').addEventListener('click', openAiSettings);
+$('closeAiSettings').addEventListener('click', closeAiSettings);
+$('aiSettingsModal').addEventListener('click', e => { if (e.target.matches('[data-close-settings]')) closeAiSettings(); });
+$('aiSettingsModal').addEventListener('click', e => { const btn = e.target.closest('[data-toggle-secret]'); if (!btn) return; const input = $(btn.dataset.toggleSecret); input.type = input.type === 'password' ? 'text' : 'password'; btn.textContent = input.type === 'password' ? 'إظهار' : 'إخفاء'; });
+$('saveAiSettings').addEventListener('click', () => {
+  aiConfig = { groqKey: $('groqApiKey').value.trim(), geminiKey: $('geminiApiKey').value.trim() };
+  saveAiConfig(aiConfig); updateAiKeyStatus();
+  if (currentRoom && latestState?.me?.isHost && latestState.phase === 'lobby') socket.emit('room:ai-config', aiConfig);
+  closeAiSettings(); toast('تم حفظ مفاتيح AI في هذا المتصفح.');
+});
+$('clearAiSettings').addEventListener('click', () => {
+  aiConfig = { groqKey: '', geminiKey: '' }; $('groqApiKey').value = ''; $('geminiApiKey').value = '';
+  saveAiConfig(aiConfig); updateAiKeyStatus();
+  if (currentRoom && latestState?.me?.isHost && latestState.phase === 'lobby') socket.emit('room:ai-config', aiConfig);
+  toast('تم مسح مفاتيح AI من هذا المتصفح.');
+});
 $('startGame').addEventListener('click', () => socket.emit('game:start'));
 $('hideRole').addEventListener('click', () => $('roleBanner').classList.add('hidden'));
 $('confirmRole').addEventListener('click', () => $('roleModal').classList.add('hidden'));
@@ -95,6 +118,21 @@ socket.on('game:mafia-team', names => {
   $('mafiaTeam').classList.remove('hidden');
 });
 socket.on('room:update', state => { latestState = state; currentRoom = state.code; renderRoom(state); });
+socket.on('room:ai-config-saved', status => { toast(`تم ربط المفاتيح: ${status.groq ? 'Groq ✓' : 'Groq —'} · ${status.gemini ? 'Gemini ✓' : 'Gemini —'}`); });
+
+function openAiSettings() {
+  $('groqApiKey').value = aiConfig.groqKey;
+  $('geminiApiKey').value = aiConfig.geminiKey;
+  $('groqApiKey').type = 'password'; $('geminiApiKey').type = 'password';
+  document.querySelectorAll('[data-toggle-secret]').forEach(button => button.textContent = 'إظهار');
+  updateAiKeyStatus(); $('aiSettingsModal').classList.remove('hidden');
+}
+function closeAiSettings() { $('aiSettingsModal').classList.add('hidden'); }
+function updateAiKeyStatus() {
+  $('groqKeyStatus').textContent = `Groq: ${aiConfig.groqKey ? 'مفتاح محفوظ ✓' : 'غير مضبوط'}`;
+  $('geminiKeyStatus').textContent = `Gemini: ${aiConfig.geminiKey ? 'مفتاح محفوظ ✓' : 'غير مضبوط'}`;
+}
+updateAiKeyStatus();
 
 function renderPublicRooms(rooms) {
   const root = $('publicRooms');
