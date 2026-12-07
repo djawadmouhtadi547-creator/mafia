@@ -1,0 +1,17 @@
+{
+  "name": "mafia-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Arabic online social deduction game with 3 discussion rounds then voting, Socket.IO, Groq and Gemini AI bots",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}

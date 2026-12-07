@@ -1,0 +1,14 @@
+نشر MAFIA ONLINE على الإنترنت — أسهل طريقة
+
+1) فك ضغط mafia-online.zip.
+2) افتح github.com وأنشئ مستودعاً جديداً باسم mafia-online.
+3) داخل المستودع اضغط Add file ثم Upload files.
+4) اسحب كل ما داخل مجلد mafia-online بعد فك الضغط إلى صفحة الرفع. ارفع public وملفات server.js وpackage.json وrender.yaml والملفات المخفية مثل .gitignore و.env.example. لا ترفع node_modules أو ملف .env أو مفاتيح API.
+5) اضغط Commit changes.
+6) افتح render.com وسجّل الدخول باستخدام GitHub.
+7) أنشئ New Blueprint واربط مستودع mafia-online. سيقرأ Render ملف render.yaml تلقائياً.
+8) بعد انتهاء النشر، افتح رابط الخدمة الذي يظهر في لوحة Render وشاركه مع اللاعبين.
+
+مفاتيح Groq وGemini ليست مطلوبة لنشر الموقع. لإضافتها لاحقاً: Render > خدمة mafia-online > Environment، ثم أنشئ GROQ_API_KEY أو GEMINI_API_KEY واحفظ، وبعدها أعد النشر. لا ترسل مفاتيحك لأي شخص ولا تضعها في ملفات public.
+
+ملاحظة: لا أستطيع إنشاء الرابط العام بنفسي دون الدخول إلى حساب GitHub/Render الخاص بك. بعد نشر Render، سيكون الرابط عاماً ويمكن لأي لاعب فتحه. لا تشارك كلمة مرورك أو مفاتيح API معي.

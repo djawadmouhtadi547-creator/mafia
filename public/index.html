@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101012" />
+  <meta name="description" content="مافيا أونلاين — لعبة خداع وتحقيق مع الأصدقاء وشخصيات الذكاء الاصطناعي." />
+  <title>MAFIA — مافيا أونلاين</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Rubik:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="مافيا أونلاين"><span class="brand-mark">M</span><span>MAFIA<span class="brand-dot">.</span><small>لعبة الخداع الجماعي</small></span></a>
+    <div class="topbar-right"><span class="online-indicator"><i></i> اتصال مباشر</span><span class="version">نسخة تجريبية 1.0</span></div>
+  </header>
+
+  <main id="app">
+    <section id="homeView" class="home-view">
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> لا تثق بأحد</div>
+        <h1>ليست كل<br><em>الوجوه بريئة.</em></h1>
+        <p>اجتمعوا حول الطاولة، حلّلوا الكلمات، واكتشفوا من يكذب. أمامكم ثلاث جولات نقاش… ثم يبدأ التصويت.</p>
+        <div class="hero-stats"><div><b>4–12</b><span>لاعباً بالغرفة</span></div><div><b>03</b><span>جولات قبل التصويت</span></div><div><b>∞</b><span>احتمالات للخيانة</span></div></div>
+      </div>
+      <div class="setup-card">
+        <div class="card-head"><div><span class="section-kicker">ابدأ اللعب</span><h2>ادخل إلى المدينة</h2></div><div class="card-symbol">♠</div></div>
+        <label class="field-label" for="playerName">اسمك داخل اللعبة</label>
+        <input id="playerName" class="text-input" maxlength="18" placeholder="اكتب اسماً مستعاراً..." autocomplete="nickname" />
+        <div class="form-grid">
+          <div><label class="field-label" for="maxPlayers">عدد المقاعد</label><select id="maxPlayers" class="text-input"><option value="6">6 لاعبين</option><option value="8" selected>8 لاعبين</option><option value="10">10 لاعبين</option><option value="12">12 لاعباً</option></select></div>
+          <div><label class="field-label" for="visibility">نوع الغرفة</label><select id="visibility" class="text-input"><option value="private">خاصة 🔒</option><option value="public">عامة 🌐</option></select></div>
+        </div>
+        <button id="createRoom" class="btn btn-primary"><span>إنشاء غرفة</span><b>←</b></button>
+        <div class="or-divider"><span>أو انضم إلى غرفة</span></div>
+        <div class="join-row"><input id="roomCode" class="text-input code-input" maxlength="5" placeholder="رمز الغرفة" autocomplete="off" /><button id="joinRoom" class="btn btn-secondary">دخول</button></div>
+        <div class="public-rooms-head"><span>الغرف العامة</span><button id="refreshRooms" class="text-button">تحديث ↻</button></div>
+        <div id="publicRooms" class="public-rooms"><div class="empty-rooms">جارٍ البحث عن غرف مفتوحة…</div></div>
+      </div>
+    </section>
+
+    <section id="roomView" class="room-view hidden">
+      <div class="room-heading"><div><div class="eyebrow"><span></span><span id="phaseEyebrow">غرفة الانتظار</span></div><h1 id="roomTitle">الغرفة <em>-----</em></h1><p id="roomSubtitle">استعد للمواجهة.</p></div><div class="room-actions"><div class="room-code-box"><small>رمز الغرفة</small><b id="roomCodeLabel">-----</b><button id="copyCode" title="نسخ الرمز">⧉</button></div><button id="leaveRoom" class="btn btn-ghost">مغادرة</button></div></div>
+      <div id="roleBanner" class="role-banner hidden"><div class="role-icon" id="roleIcon">♠</div><div><small>دورك السري</small><h2 id="roleName">مواطن</h2><p id="roleDescription"></p></div><button id="hideRole" class="role-close">×</button></div>
+      <div class="game-layout">
+        <aside class="players-panel panel"><div class="panel-title"><div><span class="section-kicker">حول الطاولة</span><h3>اللاعبون <small id="playerCount">0/8</small></h3></div><span class="live-pill"><i></i> LIVE</span></div><div id="playersList" class="players-list"></div><div id="hostControls" class="host-controls hidden"><label class="field-label" for="botEngine">أضف لاعب ذكاء اصطناعي</label><div class="bot-controls"><select id="botEngine" class="text-input"><option value="gemini">Gemini</option><option value="groq">Groq</option></select><button id="addBot" class="btn btn-secondary">+ إضافة</button></div><button id="startGame" class="btn btn-primary start-btn">ابدأ المباراة <span>←</span></button><p class="hint">تحتاج إلى 4 لاعبين على الأقل لبدء المباراة.</p></div><div id="waitingNote" class="waiting-note">بانتظار المضيف لبدء المباراة…</div></aside>
+        <section class="center-panel panel"><div class="game-topline"><div><span class="section-kicker" id="gameLabel">مرحلة الانتظار</span><h3 id="gameTitle">المدينة نائمة</h3></div><div id="timerBox" class="timer-box hidden"><span>الوقت المتبقي</span><b id="timerValue">00:45</b></div></div><div id="phaseProgress" class="phase-progress hidden"><div class="progress-step active"><i>1</i><span>النقاش</span></div><div class="progress-line"></div><div class="progress-step"><i>2</i><span>النقاش</span></div><div class="progress-line"></div><div class="progress-step"><i>3</i><span>النقاش</span></div><div class="progress-line"></div><div class="progress-step vote-step"><i>♟</i><span>التصويت</span></div></div><div id="mafiaTeam" class="mafia-team hidden"></div><div id="votingArea" class="voting-area hidden"><div class="vote-heading"><b>من تشكّ أنه من المافيا؟</b><span>اختر لاعباً واحداً</span></div><div id="voteTargets" class="vote-targets"></div><p id="voteStatus" class="vote-status">لم تصوّت بعد.</p></div><div id="finishedArea" class="finished-area hidden"><div class="finish-stamp">انتهت المباراة</div><h2 id="winnerTitle">فاز المواطنون</h2><p id="winnerText"></p><button id="backHome" class="btn btn-primary">العودة إلى الرئيسية</button></div><div id="lobbyArt" class="lobby-art"><div class="table-glow"></div><div class="table-rings"><span>♠</span><b>؟</b><span>♣</span></div><h4>كل كلمة قد تكون دليلاً.</h4><p>تحدّثوا بحذر… فالمافيا بينكم.</p></div></section>
+        <section class="chat-panel panel"><div class="panel-title chat-title"><div><span class="section-kicker">الرسائل المباشرة</span><h3>ساحة النقاش</h3></div><button id="soundToggle" class="sound-toggle" type="button">🔈 تشغيل صوت AI</button></div><div id="chatMessages" class="chat-messages"><div class="chat-welcome"><span>✦</span><b>مرحباً بكم</b><p>ستظهر رسائل اللاعبين هنا عند بدء المباراة.</p></div></div><form id="chatForm" class="chat-form"><input id="chatInput" class="text-input" maxlength="420" placeholder="اكتب رسالتك…" disabled /><button id="sendChat" class="send-btn" disabled aria-label="إرسال">➤</button></form><div class="chat-footnote">كن ذكياً… ولا تكشف أوراقك.</div></section>
+      </div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="roleModal" class="modal hidden"><div class="modal-backdrop"></div><div class="modal-card"><div class="modal-emblem" id="modalRoleIcon">♠</div><span class="section-kicker">تم توزيع الأدوار</span><h2>أنت <em id="modalRoleName">مواطن</em></h2><p id="modalRoleText"></p><button id="confirmRole" class="btn btn-primary">فهمت، لنبدأ</button></div></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
